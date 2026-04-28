@@ -1,0 +1,35 @@
+.timer {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.segmentWrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.value {
+  font-size: 1.25rem;
+  display: block;
+  background: rgba(201, 168, 76, 0.1);
+  border: 1px solid rgba(201, 168, 76, 0.25);
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-width: 38px;
+  text-align: center;
+}
+
+.live {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ruby-light);
+  letter-spacing: 0.05em;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}

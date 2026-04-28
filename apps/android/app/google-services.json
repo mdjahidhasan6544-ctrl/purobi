@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "48956415229",
+    "project_id": "purobi-jewellers",
+    "storage_bucket": "purobi-jewellers.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:48956415229:android:d9957664a9079f37c5f294",
+        "android_client_info": {
+          "package_name": "com.purobijewellers.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPk9an8GC0UIWZvs5DcMGDYUTeJHnktT8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

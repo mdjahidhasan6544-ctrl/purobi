@@ -1,0 +1,283 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum Material {
+  GOLD
+  SILVER
+  DIAMOND
+  MIXED
+}
+
+enum Category {
+  NECKLACE
+  BANGLES
+  EARRINGS
+  RINGS
+  SETS
+}
+
+enum Status {
+  DRAFT
+  SCHEDULED
+  LIVE
+  EXPIRED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum TargetType {
+  ALL
+  USER
+  SEGMENT
+}
+
+enum NotificationType {
+  GENERAL
+  DISCOUNT_CAMPAIGN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  avatar        String?
+  role          Role      @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  googleId      String?   @unique
+  phone         String?
+  addresses     Address[]
+  orders        Order[]
+  appointments  Appointment[]
+  wishlist      WishlistItem[]
+  notifications UserNotification[]
+  refreshTokens RefreshToken[]
+  launchSubscriptions ProductLaunchSubscription[]
+  createdDiscountCampaigns DiscountCampaign[] @relation("CampaignCreator")
+  createdAt     DateTime  @default(now())
+}
+
+model Product {
+  id            String    @id @default(cuid())
+  name          String
+  slug          String    @unique
+  description   String
+  price         Decimal
+  discountPrice Decimal?
+  material      Material  
+  category      Category  
+  weight        Float?    // grams
+  stock         Int       @default(0)
+  status        Status    @default(DRAFT) 
+  scheduledAt   DateTime?
+  media         Media[]
+  tags          String[]
+  rating        Float?    @default(0)
+  reviewCount   Int       @default(0)
+  featured      Boolean   @default(false)
+  isDeleted     Boolean   @default(false)
+  seoTitle      String?
+  seoDescription String?
+  launchSubscriptions ProductLaunchSubscription[]
+  wishlistItems WishlistItem[]
+  campaignProducts CampaignProduct[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model DiscountCampaign {
+  id               String         @id @default(cuid())
+  title            String
+  description      String
+  discountType     DiscountType
+  discountValue    Decimal
+  startDate        DateTime
+  endDate          DateTime
+  status           CampaignStatus @default(DRAFT)
+  createdByAdminId String
+  createdByAdmin   User           @relation("CampaignCreator", fields: [createdByAdminId], references: [id])
+  products         CampaignProduct[]
+  notifications    Notification[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([createdByAdminId])
+  @@index([status, startDate, endDate])
+}
+
+model CampaignProduct {
+  id              String           @id @default(cuid())
+  campaignId      String
+  productId       String
+  originalPrice   Decimal
+  discountedPrice Decimal
+  createdAt       DateTime         @default(now())
+  campaign        DiscountCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  product         Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, productId])
+  @@index([campaignId])
+  @@index([productId])
+}
+
+model Media {
+  id        String    @id @default(cuid())
+  url       String
+  type      MediaType 
+  alt       String?
+  caption   String?
+  productId String?
+  product   Product?  @relation(fields: [productId], references: [id])
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  type        NotificationType @default(GENERAL)
+  imageUrl    String?
+  ctaUrl      String?
+  targetType  TargetType 
+  targetUserId String?
+  campaignId   String?
+  segmentFilter Json?
+  productId    String?
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  campaign    DiscountCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  recipients  UserNotification[]
+
+  @@index([campaignId])
+}
+
+model UserNotification {
+  id             String       @id @default(cuid())
+  userId         String
+  notificationId String
+  deliveredAt    DateTime     @default(now())
+  readAt         DateTime?
+  user           User         @relation(fields: [userId], references: [id])
+  notification   Notification @relation(fields: [notificationId], references: [id])
+
+  @@unique([userId, notificationId])
+  @@index([userId])
+  @@index([notificationId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model ProductLaunchSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+}
+
+model Store {
+  id            String  @id @default(cuid())
+  name          String
+  address       String
+  city          String
+  country       String  @default("Bangladesh")
+  phones        String[] 
+  whatsapp      String?
+  hours         String
+  closedOn      String?  
+  lat           Float
+  lng           Float
+  googleMapsUrl String
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  date      DateTime
+  timeSlot  String
+  store     String
+  service   String
+  status    AppointmentStatus @default(PENDING)
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  street    String
+  city      String
+  state     String
+  country   String   @default("Bangladesh")
+  zipCode   String
+  isDefault Boolean  @default(false)
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  totalAmount   Decimal
+  status        String   @default("PENDING")
+  paymentMethod String
+  createdAt     DateTime @default(now())
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
